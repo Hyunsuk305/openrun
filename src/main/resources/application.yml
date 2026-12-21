@@ -1,0 +1,24 @@
+spring:
+  config:
+    # 프로젝트 루트의 .env 값을 읽어 옴 (DB 비밀번호를 코드에 적지 않기 위해)
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5433}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+
+openrun:
+  # 신청 시 사용할 락 방식: none | pessimistic | optimistic | redis
+  # 지금은 none만 구현되어 있음 (2편)
+  lock: none

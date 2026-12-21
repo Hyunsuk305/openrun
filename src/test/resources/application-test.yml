@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5433}/openrun_test
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+logging:
+  level:
+    # 스레드 200개가 동시에 SQL을 찍으면 결과가 안 보여서 끔
+    org.hibernate.SQL: info
