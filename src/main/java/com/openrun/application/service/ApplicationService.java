@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 트랜잭션 안에서 실제 신청을 처리하는 곳.
- * 락은 여기서 걸지 않고, lock 패키지의 전략(ApplyStrategy)이 이 서비스를 감싸서 호출함.
+ * 락 방식에 따라 "이벤트를 어떻게 조회하느냐"만 다르고, 나머지 신청 순서는 doApply()로 같음.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,20 +25,37 @@ public class ApplicationService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
 
+    /** 락 없음 (2편) */
     @Transactional
     public Long apply(Long eventId, Long userId) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EVENT_NOT_FOUND));
+        return doApply(event, userId);
+    }
+
+    /**
+     * 비관적 락 (3편).
+     * 이벤트 row를 SELECT ... FOR UPDATE로 잡은 뒤 신청 처리.
+     * 락은 이 메서드의 트랜잭션이 끝날 때(커밋/롤백) 풀림.
+     */
+    @Transactional
+    public Long applyWithPessimisticLock(Long eventId, Long userId) {
+        Event event = eventRepository.findByIdForUpdate(eventId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EVENT_NOT_FOUND));
+        return doApply(event, userId);
+    }
+
+    private Long doApply(Event event, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         event.validateOpen(LocalDateTime.now());
 
-        if (applicationRepository.existsByUserIdAndEventId(userId, eventId)) {
+        if (applicationRepository.existsByUserIdAndEventId(userId, event.getId())) {
             throw new BusinessException(ErrorCode.ALREADY_APPLIED);
         }
 
-        // 1) 남은 자리 확인 후 +1  ← 여러 요청이 같은 값을 읽으면 여기서 문제가 생김
+        // 1) 남은 자리 확인 후 +1  ← 락이 없으면 여러 요청이 같은 값을 읽어서 문제가 생김
         event.increase();
 
         // 2) 신청 내역 저장
