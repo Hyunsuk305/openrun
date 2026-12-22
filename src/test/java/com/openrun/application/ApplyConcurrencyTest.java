@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -31,6 +32,9 @@ import org.springframework.test.context.ActiveProfiles;
  *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic
  *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=optimistic
  *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=atomic
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=redis        (Redis 컨테이너 필요)
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=redis-wrong  (일부러 틀린 순서)
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=redis-wrong -Dopenrun.experiment.unlock-commit-gap-ms=50
  *
  * 실행 전: docker compose up -d 로 PostgreSQL을 띄워 두어야 합니다.
  */
@@ -116,7 +120,7 @@ class ApplyConcurrencyTest {
                 걸린 시간          : %d ms
                 ====================================
                 %n""",
-                applyStrategy.getClass().getSimpleName(),
+                AopProxyUtils.ultimateTargetClass(applyStrategy).getSimpleName(),
                 REQUESTS, success.get(), fail.get(),
                 event.getAppliedCount(), savedApplications, CAPACITY, retries, elapsed);
 

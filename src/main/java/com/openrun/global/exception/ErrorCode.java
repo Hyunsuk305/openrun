@@ -16,7 +16,8 @@ public enum ErrorCode {
     CLOSED(HttpStatus.BAD_REQUEST, "신청 기간이 끝났습니다."),
     ALREADY_APPLIED(HttpStatus.CONFLICT, "이미 신청한 이벤트입니다."),
     SOLD_OUT(HttpStatus.GONE, "정원이 마감되었습니다."),
-    RETRY_EXHAUSTED(HttpStatus.SERVICE_UNAVAILABLE, "요청이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    RETRY_EXHAUSTED(HttpStatus.SERVICE_UNAVAILABLE, "요청이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+    LOCK_ACQUIRE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "요청이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
 
     private final HttpStatus status;
     private final String message;

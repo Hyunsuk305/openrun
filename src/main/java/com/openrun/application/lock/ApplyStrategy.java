@@ -11,6 +11,7 @@ package com.openrun.application.lock;
  * | optimistic   | OptimisticLockStrategy     | 4편  |
  * | atomic       | AtomicUpdateStrategy       | 5편  |
  * | redis        | RedisLockStrategy          | 6편  |
+ * | redis-wrong  | RedisLockWrongOrderStrategy| 6편 (일부러 틀린 순서) |
  */
 public interface ApplyStrategy {
 
