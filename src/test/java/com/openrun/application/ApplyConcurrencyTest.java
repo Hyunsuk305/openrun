@@ -3,6 +3,7 @@ package com.openrun.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.openrun.application.lock.ApplyStrategy;
+import com.openrun.application.lock.OptimisticLockStrategy;
 import com.openrun.application.repository.ApplicationRepository;
 import com.openrun.event.domain.Event;
 import com.openrun.event.repository.EventRepository;
@@ -27,7 +28,8 @@ import org.springframework.test.context.ActiveProfiles;
  *
  * openrun.lock=none(기본값)에서는 이 테스트가 "실패하는 것이 정상"입니다. → 2편 글감
  * 다른 방식을 테스트하려면 아래처럼 실행하세요.
- *   ./gradlew test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic   (3편부터)
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=optimistic
  *
  * 실행 전: docker compose up -d 로 PostgreSQL을 띄워 두어야 합니다.
  */
@@ -53,6 +55,9 @@ class ApplyConcurrencyTest {
         eventRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
         userIds.clear();
+        if (applyStrategy instanceof OptimisticLockStrategy optimistic) {
+            optimistic.resetRetryCount();
+        }
 
         Event event = new Event("동시성 테스트 이벤트", CAPACITY,
                 LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusHours(1));
@@ -94,6 +99,9 @@ class ApplyConcurrencyTest {
 
         Event event = eventRepository.findById(eventId).orElseThrow();
         long savedApplications = applicationRepository.countByEventId(eventId);
+        String retries = (applyStrategy instanceof OptimisticLockStrategy optimistic)
+                ? String.valueOf(optimistic.getRetryCount())
+                : "-";
 
         System.out.printf("""
 
@@ -103,12 +111,13 @@ class ApplyConcurrencyTest {
                 실패 응답          : %d
                 event.appliedCount : %d
                 실제 신청 row 수   : %d  (정원 %d)
+                재시도 횟수        : %s
                 걸린 시간          : %d ms
                 ====================================
                 %n""",
                 applyStrategy.getClass().getSimpleName(),
                 REQUESTS, success.get(), fail.get(),
-                event.getAppliedCount(), savedApplications, CAPACITY, elapsed);
+                event.getAppliedCount(), savedApplications, CAPACITY, retries, elapsed);
 
         assertThat(savedApplications).isEqualTo(CAPACITY);
         assertThat(event.getAppliedCount()).isEqualTo(CAPACITY);

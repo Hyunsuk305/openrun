@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -37,8 +38,16 @@ public class Event {
 
     private LocalDateTime closeAt;
 
-    // ⚠️ @Version 필드는 4편(낙관적 락)에서 추가하세요.
-    //    지금 넣으면 '락 없음' 상태에서도 충돌이 감지돼서 정원 초과가 재현되지 않습니다.
+    /**
+     * 낙관적 락용 버전 (4편).
+     * UPDATE events SET ..., version = version + 1 WHERE id = ? AND version = ?
+     * 내가 읽은 뒤 다른 트랜잭션이 먼저 고쳤으면 WHERE 조건이 안 맞아서 0건 수정 → 충돌로 판단.
+     *
+     * ⚠️ 이 필드가 생기면 '락 없음(none)' 방식도 충돌을 감지해서 정원 초과가 더 이상 재현되지 않음.
+     *    원래 '락 없음' 결과는 v0.2-no-lock 태그에서 확인.
+     */
+    @Version
+    private Long version;
 
     public Event(String title, int capacity, LocalDateTime openAt, LocalDateTime closeAt) {
         this.title = title;

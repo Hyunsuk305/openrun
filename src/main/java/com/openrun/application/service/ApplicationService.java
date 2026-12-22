@@ -45,6 +45,19 @@ public class ApplicationService {
         return doApply(event, userId);
     }
 
+    /**
+     * 낙관적 락 (4편).
+     * 조회는 평소처럼 하고(락 없음), 커밋할 때 Event의 @Version으로 충돌을 검사.
+     * 충돌하면 커밋 시점에 ObjectOptimisticLockingFailureException이 나고 트랜잭션 전체가 롤백됨.
+     * 재시도는 여기서 하지 않고, 트랜잭션 밖(OptimisticLockStrategy)에서 함.
+     */
+    @Transactional
+    public Long applyWithOptimisticLock(Long eventId, Long userId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EVENT_NOT_FOUND));
+        return doApply(event, userId);
+    }
+
     private Long doApply(Event event, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
