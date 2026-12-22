@@ -30,6 +30,7 @@ import org.springframework.test.context.ActiveProfiles;
  * 다른 방식을 테스트하려면 아래처럼 실행하세요.
  *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic
  *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=optimistic
+ *   ./gradlew cleanTest test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=atomic
  *
  * 실행 전: docker compose up -d 로 PostgreSQL을 띄워 두어야 합니다.
  */

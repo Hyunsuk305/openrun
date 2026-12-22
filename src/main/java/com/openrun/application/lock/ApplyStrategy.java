@@ -9,6 +9,7 @@ package com.openrun.application.lock;
  * | none         | NoLockStrategy             | 2편  |
  * | pessimistic  | PessimisticLockStrategy    | 3편  |
  * | optimistic   | OptimisticLockStrategy     | 4편  |
+ * | atomic       | AtomicUpdateStrategy       | 5편  |
  * | redis        | RedisLockStrategy          | 6편  |
  */
 public interface ApplyStrategy {

@@ -48,9 +48,9 @@ gradlew.bat test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic
 | openrun.lock | 구현체 | 상태 |
 |---|---|---|
 | none | NoLockStrategy | ✅ 구현 (정원 초과 재현용) |
-| pessimistic | PessimisticLockStrategy | ⬜ 3편 |
-| optimistic | OptimisticLockStrategy | ⬜ 4편 |
-| (선택) atomic | 조건부 UPDATE | ⬜ 5편 |
+| pessimistic | PessimisticLockStrategy | ✅ 3편 |
+| optimistic | OptimisticLockStrategy | ✅ 4편 |
+| (선택) atomic | 조건부 UPDATE | ✅ 5편 |
 | redis | RedisLockStrategy | ⬜ 6편 |
 
 ## 비교 결과 (직접 측정 후 기입)
@@ -60,6 +60,7 @@ gradlew.bat test --tests "*ApplyConcurrencyTest" -Dopenrun.lock=pessimistic
 | 락 없음 | 00건 초과 (200명 전원 성공, appliedCount 15~24) | 715~781 ms  | 0%                               |
 | 비관적 락 | 0건                                      | 1283~1427 ms | 실패 50% (정원 마감, 정상)               |
 | 낙관적 락 | 0건 | 1580~2336 ms     | 재시도 812~882회 (요청당 평균 약 4.1~4.4회) |
+| 조건부 UPDATE | 0건 | 688~983 ms | 실패 50% (정원 마감, 정상), 재시도 없음 |
 | Redis 분산 락 |                                         |             |                                  |
 
 ## velog 연재 「오픈런 개발기」

@@ -58,6 +58,34 @@ public class ApplicationService {
         return doApply(event, userId);
     }
 
+    /**
+     * 조건부 UPDATE (5편).
+     * 엔티티의 appliedCount를 읽어서 +1 하지 않고, DB에 "자리가 있으면 +1"을 한 번에 맡김.
+     * 이 트랜잭션 안에서 신청 저장이 실패하면(중복 신청 등) UPDATE도 같이 롤백됨.
+     */
+    @Transactional
+    public Long applyWithAtomicUpdate(Long eventId, Long userId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EVENT_NOT_FOUND));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        event.validateOpen(LocalDateTime.now());
+
+        if (applicationRepository.existsByUserIdAndEventId(userId, eventId)) {
+            throw new BusinessException(ErrorCode.ALREADY_APPLIED);
+        }
+
+        // 남은 자리 확인 + 1을 DB에서 한 번에 처리
+        int updated = eventRepository.increaseIfAvailable(eventId);
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.SOLD_OUT);
+        }
+
+        // 위에서 읽은 event 객체의 appliedCount는 옛날 값이지만, 여기서는 FK(id)로만 쓰므로 괜찮음
+        return applicationRepository.save(new Application(user, event)).getId();
+    }
+
     private Long doApply(Event event, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
